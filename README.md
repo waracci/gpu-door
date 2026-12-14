@@ -136,7 +136,77 @@ The door checks keys, but it is better if the wrong machines cannot reach the po
 
 - **Ollama:** bind it to loopback. See [`node/ollama-dropin.conf`](node/ollama-dropin.conf).
 - **Tailscale:** the default policy lets every device reach every other device on every port. If anyone else shares your tailnet, they can reach your GPU. [`node/tailscale-policy.example.hujson`](node/tailscale-policy.example.hujson) lets only your gateway reach the door.
-- **Router:** do not forward the port.
+- **Router:** do not forward Ollama's port. To reach the door from the internet, read the next section.
+
+## Make it available over the internet
+
+The door speaks plain HTTP and listens on `127.0.0.1`. To reach it from the internet, put something in front of it that adds HTTPS. Keep `listen` on `127.0.0.1` in all three ways below, so that only that front can reach the door.
+
+| Way | You need | Open ports on your router | Good for |
+|---|---|---|---|
+| Cloudflare Tunnel | A free Cloudflare account and a domain on Cloudflare | None | Most people. Works behind CGNAT and a home router. |
+| Tailscale Funnel | Tailscale on the GPU machine | None | A quick public URL with no domain. |
+| Caddy | A public IP address and a domain | 443 (and 80 for the certificate) | A machine on a static IP, such as a rented server. |
+
+### Cloudflare Tunnel
+
+The machine makes an outgoing connection to Cloudflare. Nothing on your network listens to the internet.
+
+```bash
+# On the GPU machine
+cloudflared tunnel login
+cloudflared tunnel create gpu-door
+cloudflared tunnel route dns gpu-door gpu.example.com
+```
+
+Write `~/.cloudflared/config.yml`:
+
+```yaml
+tunnel: gpu-door
+credentials-file: /home/YOU/.cloudflared/TUNNEL-ID.json
+ingress:
+  - hostname: gpu.example.com
+    service: http://127.0.0.1:8090
+  - service: http_status:404
+```
+
+Then run it as a service: `sudo cloudflared service install`.
+
+Cloudflare closes a request that gets no answer in 100 seconds, with error 524. A long answer that is not streamed can take longer than that on a small card. Ask clients to use `"stream": true`, or keep `max_tokens_ceiling` low. Streamed answers are not affected, because the first bytes arrive early.
+
+### Tailscale Funnel
+
+Funnel gives the machine a public HTTPS name, such as `https://gpu.your-tailnet.ts.net`.
+
+1. In the Tailscale admin console, turn on HTTPS certificates, and give the machine the `funnel` attribute in the policy file.
+2. On the GPU machine, run:
+
+```bash
+sudo tailscale funnel --bg 8090
+tailscale funnel status
+```
+
+Funnel serves only on ports 443, 8443 and 10000. To stop it, run `sudo tailscale funnel --https=443 off`.
+
+### Caddy
+
+Use this only on a machine with a public IP address. Caddy gets the certificate for you.
+
+```
+gpu.example.com {
+    reverse_proxy 127.0.0.1:8090
+}
+```
+
+Forward only ports 443 and 80 to Caddy. Never forward 8090 or 11434.
+
+### Before you share the URL
+
+- **Every key is a door to your GPU.** Give each person their own key with `gpu-door new-key`, and a low `per_minute`. To shut one person out, remove their key and restart the door.
+- **Keep restricted models off public keys.** A key gets a restricted model only when its `restricted_models` names it.
+- **Check that Ollama is not public.** From another network, `curl https://gpu.example.com/api/tags` must fail, and `curl https://gpu.example.com/v1/models` must return 401 with no key.
+- **Watch the log.** Each line has the key name, the model, the status and the time, and no prompt text. Many 401s mean that someone is guessing keys.
+- **Know your electricity cost.** A busy card draws power all day. `max_inflight` and the keys' `per_minute` are your limits.
 
 ## Uncensored and other restricted models
 

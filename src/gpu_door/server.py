@@ -123,6 +123,10 @@ class Handler(BaseHTTPRequestHandler):
     server_version = f"gpu-door/{__version__}"
     sys_version = ""
     protocol_version = "HTTP/1.1"
+    # Seconds a client may stall while sending or receiving. Without it, a
+    # client that opens a connection and sends nothing holds a thread for
+    # ever, which matters once the door is reachable from the internet.
+    timeout = 60
 
     def log_message(self, fmt, *args):  # the access log is Door.record
         pass
