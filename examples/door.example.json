@@ -1,0 +1,19 @@
+{
+  "listen": "127.0.0.1:8090",
+  "upstream": "http://127.0.0.1:11434/v1",
+  "max_inflight": 1,
+  "max_waiting": 4,
+  "wait_seconds": 20,
+  "upstream_timeout": 120,
+  "max_tokens_ceiling": 4096,
+  "log_file": null,
+  "models": {
+    "qwen3.5-4b": {"thinking_off": true, "max_input_chars": 48000},
+    "qwen3.5-4b-uncensored": {"thinking_off": true, "max_input_chars": 48000, "restricted": true}
+  },
+  "keys": [
+    {"name": "my-gateway", "sha256": "REPLACE: run gpu-door new-key", "per_minute": 120,
+     "restricted_models": ["qwen3.5-4b-uncensored"]},
+    {"name": "a-friend", "sha256": "REPLACE: run gpu-door new-key", "per_minute": 10}
+  ]
+}

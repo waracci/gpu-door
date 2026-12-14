@@ -1,0 +1,31 @@
+# /etc/systemd/system/gpu-door.service
+# sudo systemctl daemon-reload && sudo systemctl enable --now gpu-door
+[Unit]
+Description=gpu-door: keys and limits in front of the local model server
+After=network-online.target ollama.service tailscaled.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/gpu-door serve -c /etc/gpu-door/door.json
+Restart=on-failure
+RestartSec=3
+DynamicUser=yes
+# Only if log_file is set in door.json: it must be under this directory.
+LogsDirectory=gpu-door
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

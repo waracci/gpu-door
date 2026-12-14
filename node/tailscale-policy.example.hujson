@@ -1,0 +1,20 @@
+// A tailnet policy for a GPU node that serves one gateway.
+//
+// Tailscale's default policy lets every device reach every other device on
+// every port. If anyone else shares your tailnet, they can reach your model
+// server too, and Ollama has no password.
+//
+// Tag the machines (Machines -> ... -> Edit ACL tags), then:
+{
+	"tagOwners": {
+		"tag:gpu":     ["autogroup:admin"],
+		"tag:gateway": ["autogroup:admin"],
+	},
+	"grants": [
+		// Each person reaches their own devices.
+		{"src": ["autogroup:member"], "dst": ["autogroup:self"], "ip": ["*"]},
+		// The gateway reaches the door on the GPU node, and nothing else there.
+		{"src": ["tag:gateway"], "dst": ["tag:gpu"], "ip": ["tcp:8090"]},
+	],
+	"ssh": [],
+}
