@@ -20,7 +20,7 @@ You have a GPU that is idle most of the day. Ollama or llama.cpp can turn it int
 | **Limits** | A maximum input size per model, a `max_tokens` ceiling, and an allowlist of request fields. Unknown fields are dropped. |
 | **Thinking off by default** | Some models think before they answer and can spend the whole token budget on it. The door turns thinking off unless the caller asks for it. |
 | **A private log** | One JSON line per request: which key, which model, the status, the time and the token counts. The log never records the prompt or the answer. |
-| **No dependencies** | Standard library only, Python 3.9 or newer, about 600 lines that you can read in one sitting. |
+| **No dependencies** | Standard library only, Python 3.10 or newer, about 600 lines that you can read in one sitting. |
 
 It works in front of any server that speaks `/v1/chat/completions`: Ollama, llama-server, vLLM or LM Studio.
 

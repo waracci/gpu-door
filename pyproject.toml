@@ -7,7 +7,7 @@ name = "gpu-door"
 version = "0.1.0"
 description = "A safe front door for serving LLM requests from your own GPU: keys, limits, fast 503s, no open Ollama."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "warachi" }]
 keywords = ["ollama", "llama.cpp", "gpu", "llm", "self-hosted", "openai",
@@ -17,7 +17,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
