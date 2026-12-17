@@ -113,20 +113,25 @@ These are real numbers from an RTX 3050 6 GB, with 818 tokens in and 150 out a r
 
 | Setup | Requests a minute |
 |---|---|
-| Ollama, Qwen3.5-4B, 1 at a time | 15.5 |
-| Ollama, Qwen3.5-4B, 8 at once (`OLLAMA_NUM_PARALLEL=8`) | 15.5 |
+| Ollama 0.40.2, Qwen3.5-4B, 1 at a time | 15.5 |
+| Ollama 0.40.2, Qwen3.5-4B, 8 at once (`OLLAMA_NUM_PARALLEL=8`) | 15.5 |
 | llama-server, Qwen3.5-4B, 4 slots | 20.8 |
+| Ollama 0.40.23, Qwen3.5-4B, 1 slot (482 in, 250 out) | 12.0 |
+| Ollama 0.40.23, Qwen3.5-4B, 2 slots of 16K (482 in, 250 out) | 20.1 |
+| Ollama 0.40.23, Qwen3.5-4B, 4 slots of 8K (482 in, 250 out) | **28.7** |
+| Ollama 0.40.23, Qwen3.5-4B, 2 slots of 32K (does not fit: 69% on the GPU) | 5.9 |
 | Ollama, Qwen3-VL-2B, 1 at a time | 32.8 |
 | llama-server, Qwen3-VL-2B, 4 slots, 8 at once | **74** |
 
 What we learned:
 
-1. **Ollama often ignores `OLLAMA_NUM_PARALLEL`.** For hybrid models (Qwen3.5) and vision models, its log says `model architecture does not currently support parallel requests`, and it runs one request at a time. That is why `max_inflight` defaults to 1. Check the log before you count on batching.
-2. **Batching works when the server really batches.** llama-server with a plain transformer model went from 12 to 74 requests a minute. The hybrid model gained only 30%.
-3. **The default context is short.** Ollama uses 4,096 tokens on cards under 24 GB. On a gateway for coding agents, 15% of requests were longer than that. [`node/make-context-model.sh`](node/make-context-model.sh) gives one model a longer context and leaves the other models alone. 16K tokens cost Qwen3.5-4B only 0.4 GB more VRAM.
-4. **Thinking models can return nothing.** Qwen3.5 thinks by default. With a 400-token budget it spent all 400 tokens thinking and returned an empty answer. With `reasoning_effort: "none"` it answered in 63 tokens. Set `thinking_off` for such models.
-5. **Test tool calls. Do not assume they fail.** We marked the model as unable to call tools without a test, and it skipped 60% of the requests it could have served. It makes tool calls correctly.
-6. **A long queue is worse than a fast no.** A gateway with other providers is better served by a 503 now than by an answer in two minutes. Keep `max_waiting` and `OLLAMA_MAX_QUEUE` short.
+1. **Update Ollama before you tune it.** Before 0.40.15, Ollama ignored `OLLAMA_NUM_PARALLEL` for hybrid models (Qwen3.5) and vision models, and ran them one request at a time. Its log showed `n_seq_max = 1`. Version 0.40.15 removed that limit ([ollama#19545](https://github.com/ollama/ollama/pull/19545)). On 0.40.23, 4 slots gave 2.4 times the requests a minute of 1 slot on the same card. Check the log for `n_seq_max` before you count on batching. `max_inflight` defaults to 1 because older servers still exist.
+2. **Slots do not share context in Ollama.** Each slot gets the full `num_ctx`, so the memory for context is `num_ctx` times the slot count. Too much, and part of the model moves to the CPU: `ollama ps` shows less than 100% GPU, and speed falls by more than half. On a 6 GB card, 4 slots of 8K fit and 2 slots of 32K do not. Look at the lengths of your real requests before you choose. For us, 95% were under 7K tokens.
+3. **Batching works when the server really batches.** llama-server with a plain transformer model went from 12 to 74 requests a minute. The hybrid model gained only 30% in that test (December 2026). See point 1 for Ollama 0.40.23, which gained 2.4 times.
+4. **The default context is short.** Ollama uses 4,096 tokens on cards under 24 GB. On a gateway for coding agents, 15% of requests were longer than that. [`node/make-context-model.sh`](node/make-context-model.sh) gives one model a longer context and leaves the other models alone. 16K tokens cost Qwen3.5-4B only 0.4 GB more VRAM.
+5. **Thinking models can return nothing.** Qwen3.5 thinks by default. With a 400-token budget it spent all 400 tokens thinking and returned an empty answer. With `reasoning_effort: "none"` it answered in 63 tokens. Set `thinking_off` for such models.
+6. **Test tool calls. Do not assume they fail.** We marked the model as unable to call tools without a test, and it skipped 60% of the requests it could have served. It makes tool calls correctly.
+7. **A long queue is worse than a fast no.** A gateway with other providers is better served by a 503 now than by an answer in two minutes. Keep `max_waiting` and `OLLAMA_MAX_QUEUE` short.
 
 ---
 

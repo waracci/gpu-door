@@ -56,9 +56,10 @@ class Key:
 class Config:
     upstream: str = "http://127.0.0.1:11434/v1"
     listen: str = "127.0.0.1:8090"
-    # Requests sent to the GPU at the same time. Ollama runs many models one
-    # request at a time whatever OLLAMA_NUM_PARALLEL says, so 1 is the honest
-    # default; raise it only after `gpu-door bench` shows a gain.
+    # Requests sent to the GPU at the same time. 1 is the safe default: older
+    # Ollama (before 0.40.15) runs hybrid and vision models one request at a
+    # time whatever OLLAMA_NUM_PARALLEL says. Raise it to the server's slot
+    # count after `gpu-door bench` shows a gain.
     max_inflight: int = 1
     # Requests allowed to wait for a free slot. Beyond this the door answers
     # 503 at once, so a caller with somewhere else to go goes there.

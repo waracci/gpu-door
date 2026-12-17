@@ -81,7 +81,11 @@ def print_table(rows: List[dict]) -> None:
               f"({gain:.1f}x one at a time), about {int(best['per_minute'] * 60 * 24):,} a day.")
         if gain < 1.3:
             print("Little gain from running requests together: the server is running them "
-                  "one at a time. Keep max_inflight at 1.")
+                  "one at a time. Keep max_inflight at 1. On Ollama, check the version: "
+                  "before 0.40.15 it runs hybrid and vision models one at a time.")
+        else:
+            print(f"Set max_inflight to {best['concurrency']}, and set the server's own "
+                  "slot count (OLLAMA_NUM_PARALLEL, llama-server -np) to the same number.")
     for r in rows:
         if r["first_error"]:
             print(f"At {r['concurrency']} at once, a request failed: {r['first_error']}")
